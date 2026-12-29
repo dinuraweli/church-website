@@ -1,7 +1,7 @@
 // ── CONFIG ──────────────────────────────────────────────────────────────────
 // Replace XXXXXXXX with your own Formspree form ID (https://formspree.io).
 // Create a form, copy its endpoint, and paste it below. Until this is a real
-// endpoint the form will show a friendly error instead of submitting.
+// endpoint the form is switched off and shows the parish phone and email instead.
 const PRAYER_ENDPOINT = 'https://formspree.io/f/XXXXXXXX';
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -10,7 +10,15 @@ document.addEventListener('DOMContentLoaded', function() {
     const anonymousCheckbox = document.getElementById('anonymous');
     const nameEmailFields = document.getElementById('nameEmailFields');
     const submitBtn = form.querySelector('.btn-submit');
-    
+
+    if (PRAYER_ENDPOINT.includes('XXXXXXXX')) {
+        showFormNotReady(form);
+        return;
+    }
+
+    // "Clear Form" ticks the anonymous box again, so hide the name fields too
+    form.addEventListener('reset', () => { nameEmailFields.style.display = 'none'; });
+
     // Toggle name/email fields
     anonymousCheckbox.addEventListener('change', function() {
         nameEmailFields.style.display = this.checked ? 'none' : 'block';
@@ -31,8 +39,7 @@ document.addEventListener('DOMContentLoaded', function() {
             anonymous: anonymousCheckbox.checked,
             name: anonymousCheckbox.checked ? 'Anonymous' : document.getElementById('name').value || 'Anonymous',
             email: anonymousCheckbox.checked ? 'Not provided' : document.getElementById('email').value || 'Not provided',
-            timestamp: new Date().toLocaleString(),
-            ip: await getClientIP()
+            timestamp: new Date().toLocaleString()
         };
         
         // Validate
@@ -43,15 +50,6 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         
-        // Guard against an unconfigured endpoint so we fail loudly in dev
-        if (PRAYER_ENDPOINT.includes('XXXXXXXX')) {
-            console.warn('PRAYER_ENDPOINT is not configured. Set a real Formspree form ID in prayer.js.');
-            alert('The prayer request form is not fully set up yet. Please contact the parish office directly for now.');
-            submitBtn.textContent = originalText;
-            submitBtn.disabled = false;
-            return;
-        }
-
         // Send to Formspree (works on any static host, no backend required)
         try {
             const response = await fetch(PRAYER_ENDPOINT, {
@@ -67,6 +65,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (response.ok) {
                 // Show success message
                 showSuccessMessage();
+                trackEvent('prayer_request_sent'); // counts it only, never the content
                 form.reset();
                 nameEmailFields.style.display = 'none';
             } else {
@@ -82,17 +81,6 @@ document.addEventListener('DOMContentLoaded', function() {
             submitBtn.disabled = false;
         }
     });
-    
-    // Get client IP (for tracking purposes only)
-    async function getClientIP() {
-        try {
-            const response = await fetch('https://api.ipify.org?format=json');
-            const data = await response.json();
-            return data.ip;
-        } catch {
-            return 'Unknown';
-        }
-    }
     
     // Success message function
     function showSuccessMessage() {
@@ -119,13 +107,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 <p style="font-size: 0.9rem; color: var(--text-light); margin-top: 15px;">
                     "Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God." - Philippians 4:6
                 </p>
-                <button onclick="this.closest('div[style*=\"position: fixed\"]').remove()" 
+                <button type="button"
                         style="margin-top: 25px; padding: 10px 30px; background: var(--primary-color); color: white; border: none; border-radius: 5px; cursor: pointer;">
                     Continue
                 </button>
             </div>
         `;
         
+        modal.querySelector('button').addEventListener('click', () => modal.remove());
         document.body.appendChild(modal);
     }
 });

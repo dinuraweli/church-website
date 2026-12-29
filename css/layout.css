@@ -189,7 +189,11 @@ header.scrolled p{
 }
 
 .nav-menu a:hover {
-    color: var(--accent-color);
+    color: #9cc4ff; /* light blue: readable on the dark header */
+}
+
+header.scrolled .nav-menu a:hover {
+    color: var(--primary-dark);
 }
 
 /*.nav-menu a.active::after {
@@ -238,7 +242,8 @@ ul {
     z-index: 100;
 }
 
-.dropdown:hover .dropdown-menu {
+.dropdown:hover .dropdown-menu,
+.dropdown:focus-within .dropdown-menu {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
@@ -440,7 +445,7 @@ header.scrolled .menu-toggle span {
 
 .footer2-links a:hover {
     opacity: 1;
-    color: var(--accent-color);
+    color: #9cc4ff;
     padding-left: 5px;
 }
 
@@ -483,3 +488,19 @@ header.scrolled .menu-toggle span {
     gap: 10px;
 }
 
+/* Shown when an online form has not been connected yet */
+.form-notice {
+    margin-bottom: 25px;
+    padding: 14px;
+    font-size: 0.9rem;
+    border-left: 4px solid var(--accent-color);
+    border-radius: var(--border-radius);
+    background: #e7f3ff;
+}
+
+.form-notice a,
+.info-card a {
+    color: var(--accent-color);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}

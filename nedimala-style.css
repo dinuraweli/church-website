@@ -56,3 +56,9 @@ header {
     gap: 12px;
     opacity: 0.9;
 }
+
+/* The shared social icons are white-on-navy for the footer; this section is light */
+.content-section .social-links a {
+    background-color: var(--accent-color);
+    color: var(--white);
+}

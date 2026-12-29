@@ -1,10 +1,13 @@
-// ✅ AOS Animation
-AOS.init({
-  duration: 800,     // Animation duration in ms
-  once: false,       // Trigger every time you scroll back
-  offset: 100,       // Distance before element enters viewport
-  easing: 'ease-in-out',
-});
+// ✅ AOS Animation (only some pages load the library)
+if (window.AOS) {
+  AOS.init({
+    duration: 800,     // Animation duration in ms
+    once: false,       // Trigger every time you scroll back
+    offset: 100,       // Distance before element enters viewport
+    easing: 'ease-in-out',
+    disable: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
+}
 
 // ✅ Scroll Effect on Header
 window.addEventListener("scroll", () => {
@@ -24,23 +27,28 @@ const navMenu = document.getElementById('navMenu');
 
 // Only wire up the menu if both elements exist (guards against pages without a nav)
 if (menuToggle && navMenu) {
-  // Toggle menu on click
-  menuToggle.addEventListener('click', (event) => {
-    event.stopPropagation(); // prevent click bubbling to document
-    navMenu.classList.toggle('open');
-  });
+  const setMenu = (open) => {
+    navMenu.classList.toggle('open', open);
+    document.body.classList.toggle('menu-open', open); // stops the page scrolling behind the menu
+    menuToggle.textContent = open ? '\u2715' : '\u2630';
+    menuToggle.setAttribute('aria-expanded', open);
+    menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
+
+  menuToggle.addEventListener('click', () => setMenu(!navMenu.classList.contains('open')));
 
   // Close when clicking outside
   document.addEventListener('click', (event) => {
-    if (navMenu.classList.contains('open') && !navMenu.contains(event.target) && event.target !== menuToggle) {
-      navMenu.classList.remove('open');
+    if (navMenu.classList.contains('open') && !navMenu.contains(event.target) && !menuToggle.contains(event.target)) {
+      setMenu(false);
     }
   });
 
-  // Optional: Close with Escape key
+  // Close with Escape key
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && navMenu.classList.contains('open')) {
-      navMenu.classList.remove('open');
+      setMenu(false);
+      menuToggle.focus();
     }
   });
 }
@@ -50,17 +58,7 @@ document.querySelectorAll('#currentYear').forEach(el => {
   el.textContent = new Date().getFullYear();
 });
 
-
-  if (window.netlifyIdentity) {
-    window.netlifyIdentity.on("init", user => {
-      if (!user) {
-        window.netlifyIdentity.on("login", () => {
-          document.location.href = "/admin/";
-        });
-      }
-    });
-  }
-
+// ✅ Tabs (Announcements page)
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const view = btn.dataset.view;
@@ -72,5 +70,16 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     // content switching
     document.querySelectorAll('.view-content').forEach(v => v.classList.remove('active'));
     document.getElementById(view + 'View').classList.add('active');
+    trackEvent('tab_view', { tab: view });
   });
 });
+
+// ✅ Shown on a form whose Formspree ID has not been filled in yet, so nobody
+// types out a message only to find it cannot be sent. Goes away once the ID is set.
+function showFormNotReady(form) {
+  const notice = document.createElement('p');
+  notice.className = 'form-notice';
+  notice.innerHTML = 'Our online form is not ready yet. Please call <a href="tel:+94112715407">+94 112 715 407</a> or email <a href="mailto:smaryschurchdehiwala@gmail.com">smaryschurchdehiwala@gmail.com</a>.';
+  form.before(notice);
+  form.querySelectorAll('input, textarea, select, button').forEach(el => { el.disabled = true; });
+}

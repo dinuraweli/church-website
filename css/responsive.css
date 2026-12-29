@@ -33,17 +33,21 @@
 
 /* Hamburger Menu Responsive style */
  
- @media (max-width: 940px) {
+ @media (max-width: 1100px) {
   .menu-toggle {
     display: flex;
     align-items: center;
     justify-content: center;
     position: static;      /* participate in the header flex layout */
     margin-left: auto;     /* push the toggle to the right */
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     cursor: pointer;
     font-size: 1.8rem;
+    line-height: 1;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--bg-colour2);
     border-radius: 4px;
     transition: background 0.3s ease;
@@ -114,26 +118,30 @@
   }
 
   #navMenu a:hover {
-    background: black;
+    background: var(--accent-color);
     color: var(--text-color);
   }
 
   #navMenu {
   position: absolute;
-  top: 70px;
+  top: 100%; /* starts right below the header, so the logo and close button stay visible */
   right: 0;
+  gap: 0;
   background: #f9f9fa;
   width: 100%;
+  visibility: hidden; /* keeps closed links out of keyboard and screen-reader order */
   max-height: 0; /* changed */
   overflow-y: hidden; /* hide when closed */
   flex-direction: column;
   align-items: center;
-  transition: max-height 0.3s ease;
+  transition: max-height 0.3s ease, visibility 0.3s;
   display: flex;
 }
 
 #navMenu.open {
+  visibility: visible;
   max-height: calc(100vh - 80px); /* fit all items incl. inline submenu; scroll if needed */
+  max-height: calc(100dvh - 80px); /* allows for the phone browser's own toolbar */
   overflow-y: auto; /* makes it scrollable */
 }
 
@@ -158,7 +166,7 @@
 #navMenu .dropdown-menu {
   position: static;
   opacity: 1;
-  visibility: visible;
+  visibility: inherit;
   transform: none;
   box-shadow: none;
   min-width: auto;
@@ -185,7 +193,6 @@
   .services .grid {grid-template-columns: 1fr;}
   .hero h2 {font-size: 2rem;}
   .hero .btn {width: 100%; max-width: 200px; }
-  #navMenu a {font-size: 10px;}
    .content-section h2 {
         font-size: 1.7rem;
     }
@@ -213,15 +220,12 @@
 /* Small-screen tweaks to reduce size and ensure spacing */
 @media (max-width: 390px) {
   .menu-toggle {
-    font-size: 1.4rem;
-    width: 36px;
-    height: 36px;
-    margin-right: 8px;
+    font-size: 1.6rem;
   }
 }
 
 /* Fix for body overflow when menu is open */
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 1100px) {
     body.menu-open {
         overflow: hidden;
     }
@@ -237,4 +241,28 @@
 .dropdown-icon {
     font-size: 0.7rem;
     opacity: 0.7;
+}
+
+/* Compact header on phones and tablets */
+@media (max-width: 1100px) {
+  header { padding: 0 0.25rem; }
+  .header-container { padding: 8px 0; }
+  .logo { gap: 10px; }
+  .logo-icon-img { width: 46px; height: 46px; }
+  .logo-text h1 { font-size: 1.25rem; }
+  #navMenu a { font-size: 1.05rem; }
+  html { scroll-padding-top: 80px; }
+}
+
+/* Smaller laptops: keep the full menu on one line */
+@media (min-width: 1101px) and (max-width: 1400px) {
+  .container-header { padding: 0; }
+  .nav-menu { gap: 1.1rem; }
+  .nav-menu a { font-size: 0.9rem; white-space: nowrap; }
+}
+
+/* Phones: less empty space around cards and forms, full-width form buttons */
+@media (max-width: 480px) {
+  .form-container { padding: 25px 20px; }
+  .form-actions { flex-direction: column; }
 }

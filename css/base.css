@@ -10,6 +10,11 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 120px; /* keeps jumped-to sections clear of the fixed header */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
 
 /* Visible keyboard-focus ring for accessibility (mouse clicks unaffected) */

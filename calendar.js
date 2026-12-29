@@ -12,9 +12,32 @@ let currentYear = currentDate.getFullYear();
 // ===============================
 const SHEET_ID = '16nbAR20INmfNgd_RRsgbt6ag9dSe5-5YF-3kK1YsrV4';
 const SHEET_NAME = 'Sheet1';
+const monthNames = [
+  'January','February','March','April','May','June',
+  'July','August','September','October','November','December'
+];
 const url = `https://opensheet.elk.sh/${SHEET_ID}/${SHEET_NAME}`;
 
-let allEvents = {};
+let allEvents = [];
+
+// Events for one date. The sheet's Month must match; a Year column is optional.
+// Rows with no Month repeat every month.
+function eventsOn(day) {
+  return allEvents.filter(e =>
+    e.day === day &&
+    (e.month === '' || e.month === monthNames[currentMonth].toLowerCase()) &&
+    (e.year === '' || e.year === String(currentYear))
+  );
+}
+
+// Text from the sheet is shown as plain text, never as HTML
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+renderCalendar(); // show the month straight away, events fill in once loaded
 
 // ===============================
 // FETCH EVENTS
@@ -26,13 +49,14 @@ fetch(url)
       const day = parseInt(row.Day);
       if (isNaN(day)) return;
 
-      if (!allEvents[day]) allEvents[day] = [];
-
       const normalizedTitle = (row.Event || '')
         .trim()
         .toLowerCase();
 
-      allEvents[day].push({
+      allEvents.push({
+        day,
+        month: (row.Month || '').trim().toLowerCase(),
+        year: String(row.Year || '').trim(),
         title: normalizedTitle,                 // for grouping
         displayTitle: (row.Event || '').trim(), // for UI
         language: row.Language || '',
@@ -85,11 +109,12 @@ function renderCalendar() {
     dateDiv.textContent = day;
     dayDiv.appendChild(dateDiv);
 
-    if (allEvents[day]) {
+    const dayEvents = eventsOn(day);
+    if (dayEvents.length) {
       // Unique event headings
       const uniqueTitles = [
         ...new Map(
-          allEvents[day].map(e => [e.title, e.displayTitle])
+          dayEvents.map(e => [e.title, e.displayTitle])
         ).values()
       ];
 
@@ -100,8 +125,15 @@ function renderCalendar() {
         dayDiv.appendChild(eventDiv);
       });
 
-      dayDiv.addEventListener('click', () => {
-        openEventModal(day, allEvents[day]);
+      dayDiv.classList.add('has-events');
+      dayDiv.tabIndex = 0;
+      dayDiv.setAttribute('role', 'button');
+      dayDiv.addEventListener('click', () => openEventModal(day, dayEvents));
+      dayDiv.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openEventModal(day, dayEvents);
+        }
       });
     }
 
@@ -117,11 +149,6 @@ function renderCalendar() {
 function updateMonthLabel() {
   const label = document.getElementById('monthLabel');
   if (!label) return;
-
-  const monthNames = [
-    'January','February','March','April','May','June',
-    'July','August','September','October','November','December'
-  ];
 
   label.textContent = `${monthNames[currentMonth]} ${currentYear}`;
 }
@@ -162,11 +189,6 @@ function openEventModal(day, dayEvents) {
   const modalDate = document.getElementById('modalDate');
   const modalEvents = document.getElementById('modalEvents');
 
-  const monthNames = [
-    'January','February','March','April','May','June',
-    'July','August','September','October','November','December'
-  ];
-
   modalDate.textContent = `${monthNames[currentMonth]} ${day}`;
   modalEvents.innerHTML = '';
 
@@ -186,15 +208,15 @@ function openEventModal(day, dayEvents) {
     const block = document.createElement('div');
     block.style.marginBottom = '16px';
 
-    let html = `<strong>${group.displayTitle}</strong><br>`;
+    let html = `<strong>${escapeHtml(group.displayTitle)}</strong><br>`;
 
     group.entries.forEach(entry => {
-      html += `${entry.language ? entry.language + ' – ' : ''}${entry.time}<br>`;
+      html += `${escapeHtml(entry.language ? entry.language + ' – ' : '')}${escapeHtml(entry.time)}<br>`;
     });
 
     const first = group.entries[0];
-    if (first.location) html += `📍 ${first.location}<br>`;
-    if (first.notes) html += `<small>${first.notes}</small>`;
+    if (first.location) html += `📍 ${escapeHtml(first.location)}<br>`;
+    if (first.notes) html += `<small>${escapeHtml(first.notes)}</small>`;
 
     block.innerHTML = html;
     modalEvents.appendChild(block);
@@ -206,8 +228,12 @@ function openEventModal(day, dayEvents) {
 // ===============================
 // CLOSE MODAL
 // ===============================
-document.getElementById('eventModal').addEventListener('click', e => {
-  if (e.target.id === 'eventModal') {
-    e.currentTarget.style.display = 'none';
-  }
+const eventModal = document.getElementById('eventModal');
+const closeEventModal = () => { eventModal.style.display = 'none'; };
+
+eventModal.addEventListener('click', e => {
+  if (e.target === eventModal || e.target.closest('.event-modal-close')) closeEventModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeEventModal();
 });
